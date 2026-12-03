@@ -87,6 +87,16 @@ Volume=/mnt/data/jellyfin/media:/media:z,ro
 
 The container path (`/media`) and its subdirectory names are arbitrary — configure the matching paths (e.g. `/media/movies`, `/media/series`) when adding libraries in the Jellyfin web UI.
 
+#### Letting your login user add media
+
+The media tree is owned by `jellyfin` with mode `755`, so your own user cannot write to it. An `rsync` into it then fails with `mkstemp ... Permission denied (13)` and exit code 23. The progress bar still goes to 100%, because the sender streams the whole file, but the receiver discards it and nothing is written. Fix it once with an ACL. The `d:` entry passes write access on to folders created later:
+
+```sh
+sudo setfacl -R -m u:$USER:rwX,d:u:$USER:rwX /mnt/data/jellyfin/media
+```
+
+Files you copy in stay owned by you. That is fine: the container mounts the tree `ro`, so Jellyfin only needs read access, and the default `644`/`755` modes give it that.
+
 ### Hardware transcoding (optional)
 
 For Intel/AMD GPU transcoding, uncomment the `AddDevice=` line in `jellyfin.container`:
